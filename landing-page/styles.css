@@ -834,6 +834,56 @@ h3 {
   margin-bottom: 10px;
 }
 
+/* After the report: the work itself. Added 24-12-2026 - the page priced the
+   report and nothing else, so a reader who wanted it fixed had nowhere to go. */
+.price-after {
+  margin-top: 26px;
+  padding-top: 20px;
+  border-top: 1px solid var(--line);
+}
+
+.price-after h3 {
+  margin: 0 0 6px;
+  font-size: 1.05rem;
+}
+
+.price-after > p {
+  margin: 0 0 14px;
+}
+
+.price-after dl {
+  margin: 0;
+  display: grid;
+  gap: 12px;
+}
+
+.price-after div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 12px;
+}
+
+.price-after dt {
+  font-weight: 600;
+  color: var(--ink);
+}
+
+.price-after dd {
+  margin: 0;
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+  /* No nowrap: at 375px it set a min-content width of 439px and pushed the
+     whole price panel wider than the screen (caught in rendered QA). */
+}
+
+@media (max-width: 560px) {
+  .price-after div {
+    flex-direction: column;
+    gap: 2px;
+  }
+}
+
 .price-card {
   padding: 26px;
   border: 1px solid rgba(23, 107, 87, 0.2);
