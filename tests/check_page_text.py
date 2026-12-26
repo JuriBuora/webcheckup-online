@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Refuse to publish Italian pages that have lost their accents.
+"""Refuse to publish pages whose text has been flattened.
 
 On 26-12-2026 Juri read the live site and found the FAQ written without a
 single accent: "E sicuro?", "Si: il controllo e esterno", "pareri di
@@ -40,6 +40,24 @@ ITALIAN_PAGES = (
     "landing-page/grazie/index.html",
 )
 
+# The English pages cannot lose accents, but they lose apostrophes the same way
+# a page loses accents, and the one voice the site speaks in ("I", contracted)
+# is easy to drift out of. Checked 26-12-2026.
+ENGLISH_PAGES = (
+    "landing-page/en/index.html",
+    "landing-page/en/privacy.html",
+    "landing-page/en/outreach-privacy.html",
+    "landing-page/en/thank-you/index.html",
+)
+
+# Contractions written without their apostrophe. "Im" and "Ill" are left out:
+# too easy to match a real word inside other text.
+MISSING_APOSTROPHE = (
+    "dont", "doesnt", "didnt", "isnt", "arent", "wasnt", "werent", "wont",
+    "cant", "couldnt", "wouldnt", "shouldnt", "youre", "youve", "youll",
+    "theyre", "theres", "thats", "its a good fit", "ive", "wouldve",
+)
+
 # Each of these is a non-word in Italian: the accented form is the only
 # spelling that exists. Deliberately left out: "meta" (a real word, "goal"),
 # "e" and "si" (real words, handled by their own rules below), "li", "la",
@@ -72,6 +90,12 @@ REQUIRED_PHRASES = {
         "Sì: il controllo è esterno e non invasivo.",
         "non rilascio pareri di conformità.",
         "Se il sito è offline o il materiale non basta",
+    ),
+    # The English page speaks as one person, in contractions. Both lines below
+    # were written stiffly on 24-12-2026 and corrected on 26-12.
+    "landing-page/en/index.html": (
+        "And if you'd rather I did the work",
+        "You don't have to be the one who changes it.",
     ),
 }
 
@@ -113,6 +137,19 @@ def context(text: str, position: int, width: int = 60) -> str:
     return f"…{snippet}…"
 
 
+def english_problems_in(path: Path, relative: str) -> list[str]:
+    text = visible_text(path.read_text(encoding="utf-8"))
+    found = []
+    for word in MISSING_APOSTROPHE:
+        for match in re.finditer(rf"\b{word}\b", text, flags=re.IGNORECASE):
+            found.append(f"{relative}: «{match.group(0)}» has lost its apostrophe "
+                         f"— {context(text, match.start())}")
+    for phrase in REQUIRED_PHRASES.get(relative, ()):
+        if phrase not in text:
+            found.append(f"{relative}: this exact line is no longer on the page: «{phrase}»")
+    return found
+
+
 def main() -> int:
     problems: list[str] = []
     for relative in ITALIAN_PAGES:
@@ -122,6 +159,13 @@ def main() -> int:
             continue
         problems.extend(problems_in(path, relative))
 
+    for relative in ENGLISH_PAGES:
+        path = ROOT / relative
+        if not path.exists():
+            problems.append(f"{relative}: expected English page is missing")
+            continue
+        problems.extend(english_problems_in(path, relative))
+
     if problems:
         print("Italian text check FAILED:\n", file=sys.stderr)
         for problem in problems:
@@ -130,7 +174,8 @@ def main() -> int:
               "wording changed on purpose.", file=sys.stderr)
         return 1
 
-    print(f"Italian text check passed on {len(ITALIAN_PAGES)} pages.")
+    print(f"Text check passed on {len(ITALIAN_PAGES)} Italian and "
+          f"{len(ENGLISH_PAGES)} English pages.")
     return 0
 
 
